@@ -22,8 +22,19 @@ ENTRY = (
 
 def main() -> None:
     os.umask(0o022)
+    # The gate only accepts 1-200 characters: fail loudly here rather
+    # than shipping an entry the scorer would mark invalid.
+    if not 1 <= len(ENTRY) <= 200:
+        raise SystemExit(
+            "entry must be 1-200 characters, got %d" % len(ENTRY)
+        )
     out_dir = os.environ.get("OUTPUT_DIR", "/output")
+    existed = os.path.isdir(out_dir)
     os.makedirs(out_dir, exist_ok=True)
+    if not existed:
+        # A directory this program created itself (never the
+        # grader-provided /output, which already exists) gets 0755.
+        os.chmod(out_dir, 0o755)
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(ENTRY)
